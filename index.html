@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Channel Analytics Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .tab-content { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .tab-content.active { display: block; }
+        .tab-btn.active { border-bottom: 2px solid #3b82f6; color: #60a5fa; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#020617',
+                        panelbg: '#0f172a',
+                        cardbg: '#1e293b',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-slate-300 font-sans antialiased min-h-screen flex flex-col">
+
+    <nav class="bg-panelbg border-b border-slate-800 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-600 rounded flex items-center justify-center font-bold text-white">YT</div>
+                    <span class="font-bold text-xl text-white tracking-tight">Analytics <span class="text-blue-500">Pro</span></span>
+                </div>
+                <div class="text-xs text-slate-500">Last Updated: Real-time Snapshot</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="flex-grow w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="flex space-x-8 border-b border-slate-800 mb-8 overflow-x-auto">
+            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="tab-btn active pb-4 text-sm font-semibold tracking-wide whitespace-nowrap transition-colors">MACRO DASHBOARD</button>
+            <button onclick="switchTab('top10')" id="btn-top10" class="tab-btn pb-4 text-sm font-semibold text-slate-500 hover:text-slate-300 tracking-wide whitespace-nowrap transition-colors">TOP 10 PERFORMERS</button>
+            <button onclick="switchTab('worst10')" id="btn-worst10" class="tab-btn pb-4 text-sm font-semibold text-slate-500 hover:text-slate-300 tracking-wide whitespace-nowrap transition-colors">BOTTOM 10 (DEAD WEIGHT)</button>
+            <button onclick="switchTab('single-video')" id="btn-single-video" class="tab-btn pb-4 text-sm font-semibold text-slate-500 hover:text-slate-300 tracking-wide whitespace-nowrap transition-colors">SINGLE VIDEO AUDIT</button>
+        </div>
+
+        <div id="dashboard" class="tab-content active">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div class="bg-cardbg p-5 rounded-lg border border-slate-700/50 relative overflow-hidden">
+                    <div class="absolute right-0 top-0 h-full w-1 bg-blue-500"></div>
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Views</div>
+                    <div class="text-3xl font-black text-white">2.64M</div>
+                    <div class="mt-2 text-xs text-emerald-400">Aggregated across 484 uploads</div>
+                </div>
+                <div class="bg-cardbg p-5 rounded-lg border border-slate-700/50 relative overflow-hidden">
+                    <div class="absolute right-0 top-0 h-full w-1 bg-purple-500"></div>
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Total Watch Time</div>
+                    <div class="text-3xl font-black text-white">228.1K <span class="text-sm font-normal text-slate-500">hrs</span></div>
+                </div>
+                <div class="bg-cardbg p-5 rounded-lg border border-slate-700/50 relative overflow-hidden">
+                    <div class="absolute right-0 top-0 h-full w-1 bg-emerald-500"></div>
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Global CTR</div>
+                    <div class="text-3xl font-black text-white">4.34%</div>
+                    <div class="mt-2 text-xs text-red-400">Warning: High variance across formats</div>
+                </div>
+                <div class="bg-cardbg p-5 rounded-lg border border-slate-700/50 relative overflow-hidden">
+                    <div class="absolute right-0 top-0 h-full w-1 bg-orange-500"></div>
+                    <div class="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">Avg Views / Viewer</div>
+                    <div class="text-3xl font-black text-white">1.99</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-cardbg p-6 rounded-lg border border-slate-700/50">
+                    <h3 class="text-white font-bold mb-4 flex items-center justify-between">
+                        <span>Format Efficiency (Long vs Short)</span>
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="text-slate-500 border-b border-slate-700">
+                                    <th class="pb-2 font-medium">Format</th>
+                                    <th class="pb-2 font-medium">Volume</th>
+                                    <th class="pb-2 font-medium">Avg Views</th>
+                                    <th class="pb-2 font-medium">Avg CTR</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-800">
+                                <tr>
+                                    <td class="py-3 text-blue-400 font-bold">Long-Form</td>
+                                    <td class="py-3">145</td>
+                                    <td class="py-3 text-white">12,091</td>
+                                    <td class="py-3 text-emerald-400">3.29%</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-3 text-orange-400 font-bold">Shorts</td>
+                                    <td class="py-3">339</td>
+                                    <td class="py-3 text-white">2,644</td>
+                                    <td class="py-3 text-red-400">1.74%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div class="bg-cardbg p-6 rounded-lg border border-slate-700/50">
+                    <h3 class="text-white font-bold mb-4">View Distribution</h3>
+                    <div class="h-48 w-full">
+                        <canvas id="distributionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="top10" class="tab-content">
+            <div class="bg-cardbg border border-slate-700/50 rounded-lg overflow-hidden">
+                <div class="p-5 bg-panelbg border-b border-slate-800">
+                    <h2 class="text-lg font-bold text-white">Top 10 Highest Yield Assets</h2>
+                    <p class="text-xs text-slate-400 mt-1">Scale this specific architecture. Do not deviate.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-slate-900">
+                            <tr class="text-slate-500">
+                                <th class="px-6 py-4 font-medium tracking-wider">Rank</th>
+                                <th class="px-6 py-4 font-medium tracking-wider">Video Title</th>
+                                <th class="px-6 py-4 font-medium tracking-wider">Views</th>
+                                <th class="px-6 py-4 font-medium tracking-wider">CTR</th>
+                                <th class="px-6 py-4 font-medium tracking-wider">APV</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800">
+                            <tr class="hover:bg-slate-800/50">
+                                <td class="px-6 py-4 text-slate-500 font-bold">#1</td>
+                                <td class="px-6 py-4 text-white font-medium max-w-[300px] truncate">हज़रत ख़दीजा (रज़ि.) की दुनिया की पहली AI-विज़ुअलाइज़्ड कहानी</td>
+                                <td class="px-6 py-4 text-emerald-400 font-bold">442,588</td>
+                                <td class="px-6 py-4">3.42%</td>
+                                <td class="px-6 py-4">23.62%</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/50">
+                                <td class="px-6 py-4 text-slate-500 font-bold">#2</td>
+                                <td class="px-6 py-4 text-white font-medium max-w-[300px] truncate">"वो मुझे Brainwash करना चाहते थे" - पूर्व यहूदी...</td>
+                                <td class="px-6 py-4 text-emerald-400 font-bold">175,640</td>
+                                <td class="px-6 py-4 text-blue-400">6.48%</td>
+                                <td class="px-6 py-4 text-red-400">21.56%</td>
+                            </tr>
+                            <tr class="hover:bg-slate-800/50">
+                                <td class="px-6 py-4 text-slate-500 font-bold">#3</td>
+                                <td class="px-6 py-4 text-white font-medium max-w-[300px] truncate">हज़रत आइशा (रज़ि.) की कहानी - AI विज़ुअलाइज़्ड</td>
+                                <td class="px-6 py-4 text-emerald-400 font-bold">132,766</td>
+                                <td class="px-6 py-4">3.29%</td>
+                                <td class="px-6 py-4">26.38%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="worst10" class="tab-content">
+            <div class="bg-red-900/10 border border-red-900/30 rounded-lg overflow-hidden">
+                <div class="p-5 bg-red-900/20 border-b border-red-900/40">
+                    <h2 class="text-lg font-bold text-red-400">Bottom 10 Channels Drags (Delete/Unlist)</h2>
+                    <p class="text-xs text-red-300 mt-1">Zero views. Zero CTR. Severe algorithmic penalty items.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm whitespace-nowrap">
+                        <thead class="bg-red-950/50">
+                            <tr class="text-red-300/70">
+                                <th class="px-6 py-4 font-medium">Format</th>
+                                <th class="px-6 py-4 font-medium">Video Title</th>
+                                <th class="px-6 py-4 font-medium">Views</th>
+                                <th class="px-6 py-4 font-medium">CTR</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-red-900/20">
+                            <tr class="hover:bg-red-900/10">
+                                <td class="px-6 py-3"><span class="px-2 py-1 bg-red-900/50 text-red-200 text-xs rounded">Short</span></td>
+                                <td class="px-6 py-3 text-slate-300 truncate max-w-[300px]">रूमी ने दी अपने बेटे को एक महान सीख! #shorts</td>
+                                <td class="px-6 py-3 text-red-400 font-bold">1</td>
+                                <td class="px-6 py-3 text-red-400">0.00%</td>
+                            </tr>
+                            <tr class="hover:bg-red-900/10">
+                                <td class="px-6 py-3"><span class="px-2 py-1 bg-red-900/50 text-red-200 text-xs rounded">Short</span></td>
+                                <td class="px-6 py-3 text-slate-300 truncate max-w-[300px]">क्या आप बता सकते है? #shorts</td>
+                                <td class="px-6 py-3 text-red-400 font-bold">1</td>
+                                <td class="px-6 py-3 text-red-400">0.00%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="single-video" class="tab-content">
+            
+            <div class="mb-6 bg-cardbg p-4 rounded-lg border border-slate-700/50 shadow-md flex items-center gap-4">
+                <label for="videoSelect" class="text-sm font-bold text-slate-400 whitespace-nowrap">Select Video to Audit:</label>
+                <select id="videoSelect" onchange="updateAuditDisplay()" class="w-full bg-slate-900 border border-slate-700 text-white text-sm rounded focus:ring-blue-500 focus:border-blue-500 block p-2.5">
+                    </select>
+            </div>
+
+            <div class="bg-cardbg rounded-xl border border-slate-700/50 overflow-hidden shadow-2xl">
+                <div class="p-6 border-b border-slate-800 bg-panelbg relative">
+                    <div class="absolute top-0 right-0 p-6 opacity-10">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/>
+                        </svg>
+                    </div>
+                    <div class="text-blue-500 font-bold text-xs tracking-widest uppercase mb-2">Deep Dive Analysis</div>
+                    <h2 id="audit-title" class="text-2xl font-bold text-white max-w-2xl leading-snug">Select a video to begin analysis</h2>
+                    <div class="flex gap-4 mt-4">
+                        <span id="audit-duration" class="px-3 py-1 bg-slate-800 rounded-full text-xs font-medium text-slate-300">Duration: --</span>
+                        <span id="audit-issue" class="px-3 py-1 bg-red-900/30 text-red-400 border border-red-800/50 rounded-full text-xs font-medium hidden">Issue: --</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 divide-x divide-slate-800 bg-slate-900/50">
+                    <div class="p-6 text-center">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-1">Views</div>
+                        <div id="audit-views" class="text-2xl font-black text-white">--</div>
+                    </div>
+                    <div class="p-6 text-center">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-1">Click-Through Rate</div>
+                        <div id="audit-ctr" class="text-2xl font-black text-blue-400">--</div>
+                    </div>
+                    <div class="p-6 text-center bg-slate-800/20" id="audit-apv-container">
+                        <div class="text-slate-500 text-xs font-bold uppercase mb-1">Average % Viewed</div>
+                        <div id="audit-apv" class="text-2xl font-black text-slate-300">--</div>
+                    </div>
+                </div>
+
+                <div class="p-8">
+                    <h3 class="text-white font-bold text-lg mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                        Diagnostic Breakdown
+                    </h3>
+                    
+                    <div class="space-y-6">
+                        <div class="bg-panelbg border border-slate-700/50 rounded p-5 border-l-4 border-l-blue-500">
+                            <h4 class="text-white font-semibold text-sm mb-2">The Setup</h4>
+                            <p id="audit-setup" class="text-slate-400 text-sm leading-relaxed">--</p>
+                        </div>
+                        
+                        <div class="bg-panelbg border border-slate-700/50 rounded p-5 border-l-4 border-l-red-500">
+                            <h4 class="text-white font-semibold text-sm mb-2">The Execution</h4>
+                            <p id="audit-execution" class="text-slate-400 text-sm leading-relaxed">--</p>
+                        </div>
+
+                        <div class="bg-panelbg border border-slate-700/50 rounded p-5 border-l-4 border-l-emerald-500">
+                            <h4 class="text-white font-semibold text-sm mb-2">Mechanical Correction</h4>
+                            <p id="audit-correction" class="text-slate-400 text-sm leading-relaxed">--</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active', 'text-blue-500');
+                el.classList.add('text-slate-500');
+            });
+            document.getElementById(tabId).classList.add('active');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.add('active', 'text-blue-500');
+            activeBtn.classList.remove('text-slate-500');
+        }
+
+        // Initialize Global Chart
+        const ctx = document.getElementById('distributionChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Long-Form Views', 'Shorts Views'],
+                datasets: [{
+                    data: [1753322, 896347],
+                    backgroundColor: ['#3b82f6', '#f97316'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 12 } } } }
+            }
+        });
+
+        // -----------------------------------------
+        // Single Video Audit Data & Logic
+        // -----------------------------------------
+        
+        // Hardcoded critical dataset extracted from the CSV
+        const videoData = {
+            "v1": {
+                title: "\"वो मुझे Brainwash करना चाहते थे\" - एक पूर्व यहूदी का इ**राइल पर खुलासा",
+                duration: "21m 46s",
+                views: "175,640",
+                ctr: "6.48%",
+                apv: "21.56%",
+                issueTag: "Severe Retention Drop",
+                isApvCritical: true,
+                setup: "The click-through rate of 6.48% indicates that the thumbnail imagery and the common-usage title phrasing ('Brainwash') perfectly aligned with audience curiosity triggers. The packaging worked exactly as intended.",
+                execution: "An APV of 21.56% means viewers are leaving after roughly 4.5 minutes of a 21-minute video. This exposes a massive pacing discrepancy. You established a high-stakes hook in the metadata, but the video either opened with slow exposition, off-topic introductions, or failed to deliver the immediate emotional context required to hold the viewers.",
+                correction: "1. Open your YouTube Studio retention graph for this specific video.<br>2. Locate the exact second the retention curve falls below 50%.<br>3. If the drop occurs in the first 30 seconds, your physical hook is broken. Begin future videos with the exact moment of conflict promised in the title.<br>4. Cut all generic intro sequences."
+            },
+            "v2": {
+                title: "हज़रत ख़दीजा (रज़ि.) की दुनिया की पहली AI-विज़ुअलाइज़्ड कहानी",
+                duration: "48m 57s",
+                views: "442,588",
+                ctr: "3.42%",
+                apv: "23.62%",
+                issueTag: "Top Performer Scaling",
+                isApvCritical: false,
+                setup: "Highly effective metadata strategy leveraging the 'AI-Visualized' curiosity gap combined with established historical figures. Solid CTR at high impression volume.",
+                execution: "Given the extremely long duration (48m+), an APV of 23.62% represents massive absolute watch time per viewer. The format successfully sustains narrative grip far better than interview formats.",
+                correction: "Pivot 100% of long-form production to this format. Create dedicated playlists and utilize end-screens pointing to Episode 2 to maximize average views per viewer."
+            },
+            "v3": {
+                title: "इस्लाम बनाम ईसाई धर्म में औरतों का दर्जा – अधिकार, पॉलीगामी, हिजाब... @DrSabbelAhmed",
+                duration: "Unknown",
+                views: "Low",
+                ctr: "0.61%",
+                apv: "--",
+                issueTag: "Packaging Failure (Dead on Arrival)",
+                isApvCritical: false,
+                setup: "Generated 5,405 impressions but was completely rejected by the audience. The title is heavily truncated on mobile, and the academic phrasing fails to trigger an emotional response.",
+                execution: "Because the CTR is sub-1%, the algorithm immediately killed distribution. Execution of the actual video is irrelevant if the packaging fails this severely.",
+                correction: "Stop using academic, cluttered text in titles. Keep primary hooks under 50 characters for mobile safety. Limit thumbnails to maximum 3 high-contrast words."
+            },
+            "v4": {
+                title: "ब्रिटेन की वो हिजाबी बस ड्राइवर, जिन्हें एक फिल्म ने इस्लाम की राह दिखाई।",
+                duration: "Unknown",
+                views: "671",
+                ctr: "7.53%",
+                apv: "11.33%",
+                issueTag: "Clickbait Detection",
+                isApvCritical: true,
+                setup: "Incredible 7.53% CTR. The thumbnail and title represent a masterclass in baiting the click. Audience interest in the premise is extremely high.",
+                execution: "Catastrophic 11.33% APV. Viewers feel tricked and leave almost immediately. The actual video content completely fails to validate the thumbnail promise within the first 15 seconds.",
+                correction: "Align the emotional tone of the thumbnail strictly with the first 10 seconds of the video. The first spoken sentence must immediately validate the conversion story."
+            }
+        };
+
+        // Populate Dropdown
+        const selectEl = document.getElementById('videoSelect');
+        for (const [id, data] of Object.entries(videoData)) {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = data.title;
+            selectEl.appendChild(option);
+        }
+
+        // Update DOM on selection
+        function updateAuditDisplay() {
+            const selectedId = selectEl.value;
+            const data = videoData[selectedId];
+
+            if(!data) return;
+
+            document.getElementById('audit-title').textContent = data.title;
+            document.getElementById('audit-duration').textContent = "Duration: " + data.duration;
+            document.getElementById('audit-views').textContent = data.views;
+            document.getElementById('audit-ctr').textContent = data.ctr;
+            document.getElementById('audit-apv').textContent = data.apv;
+
+            // Handle Issue Tag
+            const issueTag = document.getElementById('audit-issue');
+            issueTag.classList.remove('hidden');
+            issueTag.textContent = "Issue: " + data.issueTag;
+
+            // Handle APV styling based on severity
+            const apvContainer = document.getElementById('audit-apv-container');
+            const apvText = document.getElementById('audit-apv');
+            if (data.isApvCritical) {
+                apvContainer.className = "p-6 text-center bg-red-900/20";
+                apvText.className = "text-2xl font-black text-red-400";
+            } else {
+                apvContainer.className = "p-6 text-center bg-slate-800/20";
+                apvText.className = "text-2xl font-black text-slate-300";
+            }
+
+            // Update Text
+            document.getElementById('audit-setup').innerHTML = data.setup;
+            document.getElementById('audit-execution').innerHTML = data.execution;
+            document.getElementById('audit-correction').innerHTML = data.correction;
+        }
+
+        // Initialize first load
+        updateAuditDisplay();
+
+    </script>
+</body>
+</html>
